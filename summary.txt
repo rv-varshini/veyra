@@ -1,0 +1,1043 @@
+# PROJECT: MILLCORE HRMS
+## Complete Spinning Mill Workforce, Attendance, Shift & Payroll Management System
+
+Act as a senior full-stack software architect, database designer, UI/UX designer, Python backend engineer, and React frontend engineer.
+
+Your task is to DESIGN AND BUILD a complete, functional, production-oriented Human Resource and Workforce Management System specifically for a spinning mill.
+
+This is not a generic HR management application.
+
+The mill currently manages most of its employee information, attendance, shift timings, working hours, extra shifts, overtime, salary calculations, and other workforce-related information using Excel spreadsheets.
+
+We want to replace this fragmented Excel-based workflow with one centralized software application while retaining complete Excel import and export compatibility.
+
+The application must be designed around the actual operational requirements of a spinning mill.
+
+Do not stop after creating a dashboard or static UI. Implement the frontend, backend, database, APIs, business logic, validation, calculations, and working workflows.
+
+---
+
+# 1. PROJECT OBJECTIVES
+
+Build a centralized system that allows mill administrators and authorized employees to:
+
+1. Register and manage all workers.
+2. Maintain complete employee records and employment history.
+3. Manage departments, designations, and shifts.
+4. Record daily working hours for every employee.
+5. Manage regular shifts and extra shifts separately.
+6. Calculate regular hours, extra hours, overtime, and total working hours.
+7. Maintain daily, weekly, and monthly attendance.
+8. Manage leave, weekly offs, holidays, and absences.
+9. Calculate salary and wages based on approved records.
+10. Manage bonuses, incentives, advances, and deductions.
+11. Import existing Excel workbooks.
+12. Export reports into Excel and PDF.
+13. Generate employee-wise and department-wise reports.
+14. Maintain a complete history of changes and approvals.
+
+The system must support hundreds or thousands of employees.
+
+The design must be scalable, reliable, secure, and easy for non-technical mill staff to operate.
+
+# 2. TECHNOLOGY STACK
+
+Use the following technologies:
+
+FRONTEND:
+- React
+- TypeScript
+- Vite
+- Tailwind CSS
+- shadcn/ui
+- React Router
+- TanStack Query
+- React Hook Form
+- Zod
+- Recharts
+
+BACKEND:
+- Python
+- FastAPI
+- SQLAlchemy
+- Pydantic
+- Alembic
+
+DATABASE:
+- PostgreSQL
+
+EXCEL PROCESSING:
+- Pandas
+- OpenPyXL
+
+ADDITIONAL:
+- JWT or secure session-based authentication
+- Role-based access control
+- Docker
+- Pytest
+- Background task processing when required
+
+Use clean architecture and modular code.
+
+Prefer a modular monolithic backend instead of unnecessary microservices.
+
+# 3. APPLICATION DESIGN
+
+Build a professional enterprise dashboard.
+
+Design inspiration:
+- Modern HRMS applications.
+- ERP software.
+- Workforce management systems.
+- Enterprise administrative dashboards.
+
+Visual requirements:
+- Clean white and light-grey backgrounds.
+- Dark navy sidebar.
+- Blue primary actions.
+- Professional typography.
+- Proper spacing.
+- Responsive design.
+- Consistent tables, cards, forms, dialogs, and filters.
+- Useful charts and summary cards.
+- Clear status indicators.
+
+The interface must not look like a basic student project.
+
+Use a persistent sidebar containing:
+
+1. Dashboard
+2. Employees
+3. Attendance
+4. Daily Work Register
+5. Shift Management
+6. Leave Management
+7. Overtime
+8. Payroll
+9. Bonus & Incentives
+10. Loans & Advances
+11. Excel Import / Export
+12. Reports
+13. User Management
+14. Settings
+
+Use a consistent application layout throughout.
+
+# 4. EMPLOYEE MANAGEMENT MODULE
+
+Create a complete employee master management system.
+
+Each employee must have a unique employee ID.
+
+Employee information should include:
+
+PERSONAL INFORMATION:
+- Employee ID
+- Full name
+- Photograph
+- Gender
+- Date of birth
+- Mobile number
+- Email
+- Address
+- Emergency contact
+- Nominee details
+
+EMPLOYMENT INFORMATION:
+- Date of joining
+- Department
+- Designation
+- Employment type
+- Assigned shift
+- Employment status
+- Reporting supervisor
+- Previous employment history
+- Date of exit
+- Reason for leaving
+
+FINANCIAL INFORMATION:
+- Basic salary or wage rate
+- Allowances
+- Applicable wage structure
+- Bank details
+- Payment method
+
+DOCUMENTS:
+- Identity documents
+- Address proof
+- Appointment letter
+- Other employment documents
+
+Features:
+- Add employees.
+- Edit employee information.
+- View complete employee profiles.
+- Search by employee ID and name.
+- Filter by department, shift, and employment type.
+- Activate or deactivate employees.
+- Maintain joining and exit history.
+- Bulk import employees from Excel.
+- Export employee registers.
+
+Do not permanently delete important employee history.
+
+# 5. DEPARTMENT AND SHIFT MANAGEMENT
+
+The system must support multiple mill departments.
+
+Provide configurable departments such as:
+
+- Blow Room
+- Carding
+- Drawing
+- Simplex
+- Ring Frame
+- Winding
+- Packing
+- Maintenance
+- Quality Control
+- Stores
+- Administration
+
+These are initial examples, not fixed restrictions.
+
+Allow administrators to add, edit, and deactivate departments.
+
+SHIFT MANAGEMENT:
+
+Support configurable shifts such as:
+
+- A Shift
+- B Shift
+- C Shift
+- General Shift
+
+Administrators must be able to configure:
+- Shift name
+- Start time
+- End time
+- Break duration
+- Shift duration
+- Shift category
+- Applicable department
+- Effective date
+- Weekly off rules
+
+Important:
+
+Support overnight shifts.
+
+Example:
+A shift starts at 22:00 and ends at 06:00 the next day.
+
+The system must correctly calculate the duration and associate it with the correct work date and shift.
+
+Implement shift rotation and employee-specific shift assignments.
+
+Maintain shift assignment history.
+
+# 6. DAILY WORK REGISTER — MOST IMPORTANT MODULE
+
+This is the core of the application.
+
+The existing mill uses Excel to track how many hours every worker has worked, which shift they attended, their actual start and end times, and extra shifts.
+
+Reproduce this complete workflow in the software.
+
+Create a Daily Work Register.
+
+Each record must support:
+
+- Employee ID
+- Employee name
+- Department
+- Work date
+- Assigned shift
+- Actual shift
+- Work session type
+- Start time
+- End time
+- Break duration
+- Total duration
+- Regular working hours
+- Extra shift hours
+- Overtime hours
+- Attendance status
+- Remarks
+- Approval status
+
+A worker may have multiple work sessions in one day.
+
+For example:
+
+Employee: SPN0101
+
+Date: 14 November 2026
+
+Session 1:
+- Type: Regular Shift
+- Shift: A
+- Start: 06:00
+- End: 14:00
+- Duration: 8 hours
+
+Session 2:
+- Type: Extra Shift
+- Start: 16:00
+- End: 20:00
+- Duration: 4 hours
+
+Daily calculation:
+- Regular hours: 8
+- Extra shift hours: 4
+- Total recorded work: 12 hours
+
+These values must be calculated automatically.
+
+Do not make the administrator manually calculate daily working hours.
+
+Provide:
+
+- Employee-wise daily register.
+- Department-wise daily register.
+- Shift-wise register.
+- Date-wise register.
+- Monthly work summary.
+- Multiple session entry.
+- Bulk attendance entry.
+- Bulk Excel import.
+- Correction and approval workflow.
+
+Allow administrators to edit records with a recorded reason and audit history.
+
+# 7. WORKING HOURS CALCULATION ENGINE
+
+Develop a dedicated backend service for calculating work durations.
+
+Do not put calculation logic directly inside frontend components.
+
+The calculation engine must handle:
+
+1. Normal working shifts.
+2. Extra shifts.
+3. Overtime.
+4. Overnight shifts.
+5. Break durations.
+6. Multiple sessions per day.
+7. Missing check-in.
+8. Missing check-out.
+9. Overlapping sessions.
+10. Holiday work.
+11. Weekly-off work.
+12. Partial shifts.
+13. Late arrival.
+14. Early departure.
+
+Maintain separate calculations for:
+
+- Scheduled hours.
+- Actual hours.
+- Regular hours.
+- Extra shift hours.
+- Eligible overtime hours.
+- Break hours.
+- Net payable hours.
+
+Important business rule:
+
+Extra shift hours and overtime hours must be treated as separate classifications.
+
+Do not assume every extra shift is legally payable as overtime.
+
+Make overtime eligibility configurable according to approved mill policies.
+
+Never silently assume salary rules or statutory requirements.
+
+Add automated tests for the calculation engine, especially overnight and multiple-session scenarios.
+
+# 8. ATTENDANCE MANAGEMENT
+
+Build a complete attendance management module.
+
+Attendance statuses should include:
+
+- Present
+- Absent
+- Late
+- Half Day
+- Leave
+- Weekly Off
+- Holiday
+- Compensatory Off
+- Incomplete Attendance
+
+Features:
+
+- Daily attendance register.
+- Monthly attendance calendar.
+- Employee attendance history.
+- Department-wise attendance.
+- Shift-wise attendance.
+- Attendance percentage.
+- Late arrival reports.
+- Early departure reports.
+- Absenteeism reports.
+- Attendance correction requests.
+- Supervisor approval.
+- HR approval.
+
+Attendance should be calculated using approved work records, shift schedules, and applicable attendance policies.
+
+Allow manual attendance entry and Excel import.
+
+Keep a history of changes.
+
+# 9. LEAVE MANAGEMENT
+
+Implement:
+
+- Leave types.
+- Leave balances.
+- Leave applications.
+- Approval and rejection.
+- Leave history.
+- Paid and unpaid leave.
+- Half-day leave.
+- Holiday and weekly-off handling.
+- Leave reports.
+
+Leave approval must integrate with attendance and payroll.
+
+# 10. OVERTIME MANAGEMENT
+
+Create a separate overtime module.
+
+Features:
+
+- Overtime records.
+- Employee-wise overtime.
+- Department-wise overtime.
+- Shift-wise overtime.
+- Overtime approval.
+- Overtime rate configuration.
+- Monthly overtime totals.
+- Overtime payment reports.
+
+Allow the mill administrator to configure overtime rules.
+
+Keep calculated overtime separate from actual extra shift duration.
+
+# 11. PAYROLL MANAGEMENT
+
+Build a complete payroll module.
+
+The system must calculate employee payments using approved work and attendance records.
+
+Support configurable components:
+
+EARNINGS:
+- Basic salary
+- Allowances
+- Extra shift earnings
+- Approved overtime
+- Production incentives
+- Attendance bonus
+- Festival bonus
+- Other earnings
+
+DEDUCTIONS:
+- Advances
+- Loan repayments
+- Absence deductions
+- Other authorized deductions
+- Applicable statutory deductions
+
+Calculate:
+
+- Gross salary
+- Total earnings
+- Total deductions
+- Net salary
+- Payable days
+- Regular hours
+- Extra shift hours
+- Approved overtime hours
+
+Features:
+- Monthly payroll generation.
+- Employee-wise payroll.
+- Department-wise payroll.
+- Payroll preview.
+- Payroll approval.
+- Payroll locking.
+- Payslip generation.
+- Payroll Excel export.
+- Payroll PDF export.
+- Payroll history.
+
+Use effective-dated salary structures.
+
+Never overwrite historical payroll calculations when salary structures change.
+
+Payroll must have a draft, calculated, reviewed, approved, and paid lifecycle.
+
+Do not invent statutory calculations. Make jurisdiction-specific rules configurable and require verification by the mill's accountant.
+
+# 12. BONUS AND INCENTIVE MANAGEMENT
+
+Create configurable bonus schemes.
+
+Support:
+- Attendance bonus.
+- Production incentive.
+- Quality incentive.
+- Festival bonus.
+- Tenure-based bonus.
+- Special bonus.
+
+Allow configuration of:
+- Eligibility criteria.
+- Calculation method.
+- Effective dates.
+- Employee groups.
+- Approval requirements.
+
+Maintain employee-wise bonus history.
+
+Approved bonus payments should be transferred to payroll.
+
+# 13. LOANS AND ADVANCES
+
+Implement:
+
+- Employee advances.
+- Loan issuance.
+- Issued amount.
+- Issue date.
+- Repayment schedule.
+- Monthly deductions.
+- Recovered amount.
+- Outstanding balance.
+- Loan status.
+- Advance history.
+
+All repayments must be traceable to payroll records.
+
+# 14. EXCEL IMPORT AND EXPORT ENGINE
+
+This is a critical requirement.
+
+The mill currently depends heavily on Excel.
+
+The new software must not force users to manually re-enter their historical records.
+
+Create a dedicated Excel integration module.
+
+IMPORT FEATURES:
+
+- Upload XLSX and CSV.
+- Support multiple worksheets.
+- Preview spreadsheet contents.
+- Identify columns.
+- Map Excel columns to database fields.
+- Validate employee IDs.
+- Validate dates and time formats.
+- Detect duplicate records.
+- Detect missing data.
+- Detect invalid durations.
+- Detect overlapping work sessions.
+- Generate import error reports.
+- Show rows that will be imported.
+- Allow users to confirm before committing.
+- Preserve original source files.
+- Maintain import history.
+
+EXPORT FEATURES:
+
+- Employee register.
+- Daily attendance.
+- Monthly attendance.
+- Daily work register.
+- Shift register.
+- Overtime register.
+- Payroll register.
+- Bonus register.
+- Advance register.
+- Department reports.
+
+Provide downloadable Excel templates.
+
+Allow configurable column mapping because different Excel files may have different column names.
+
+IMPORTANT:
+
+Never silently overwrite existing records during an import.
+
+Use unique identifiers and idempotent import logic.
+
+Implement a staging process:
+
+Upload → Read → Map → Validate → Preview → Approve → Import → Recalculate → Export.
+
+Provide clear error messages with worksheet names and row numbers.
+
+# 15. REPORTS AND ANALYTICS
+
+Create a dedicated reports dashboard.
+
+Reports must include:
+
+EMPLOYEE REPORTS:
+- Total employees.
+- Active employees.
+- Department-wise headcount.
+- New joiners.
+- Employees who exited.
+- Employment type distribution.
+
+ATTENDANCE REPORTS:
+- Daily attendance.
+- Monthly attendance.
+- Absent employees.
+- Late arrivals.
+- Attendance percentage.
+- Department-wise absenteeism.
+
+WORKING HOURS REPORTS:
+- Employee-wise working hours.
+- Daily working hours.
+- Monthly working hours.
+- Regular hours.
+- Extra shift hours.
+- Overtime hours.
+- Department-wise working hours.
+
+PAYROLL REPORTS:
+- Monthly payroll.
+- Employee-wise salary.
+- Department-wise salary.
+- Bonus payments.
+- Deductions.
+- Advances and recoveries.
+
+All reports should support:
+
+- Date filters.
+- Department filters.
+- Employee filters.
+- Shift filters.
+- Excel export.
+- PDF export.
+
+# 16. USER ROLES AND SECURITY
+
+Implement role-based access control.
+
+ADMINISTRATOR:
+Full system access.
+
+HR MANAGER:
+Employee management, attendance, leave, and reports.
+
+SUPERVISOR:
+Access to assigned department and shift records.
+
+TIMEKEEPER:
+Daily attendance and working-hour entry.
+
+PAYROLL OFFICER:
+Payroll, bonus, deductions, and advances.
+
+WORKER:
+Optional employee self-service for personal attendance and payslips.
+
+Security requirements:
+
+- Password hashing.
+- Secure authentication.
+- Role-based permissions.
+- Input validation.
+- Protected employee documents.
+- Audit logs.
+- Database backups.
+- Secure API endpoints.
+- Restricted salary and bank information.
+
+Do not expose sensitive employee information to unauthorized users.
+
+# 17. DATABASE ARCHITECTURE
+
+Design normalized PostgreSQL tables.
+
+At minimum, include:
+
+- organizations
+- departments
+- designations
+- employees
+- employee_documents
+- employee_contacts
+- shifts
+- shift_assignments
+- shift_rosters
+- work_sessions
+- daily_work_summaries
+- attendance_records
+- leave_types
+- leave_applications
+- leave_balances
+- wage_structures
+- overtime_rules
+- overtime_records
+- payroll_runs
+- payroll_items
+- bonus_schemes
+- bonus_records
+- advances
+- advance_repayments
+- deductions
+- users
+- roles
+- permissions
+- import_batches
+- import_rows
+- export_templates
+- audit_logs
+
+Define appropriate:
+- Primary keys.
+- Foreign keys.
+- Unique constraints.
+- Indexes.
+- Relationships.
+- Timestamps.
+- Effective dates.
+- Status fields.
+
+Use database transactions for payroll and bulk imports.
+
+# 18. API ARCHITECTURE
+
+Create REST APIs with proper request validation.
+
+Example endpoints:
+
+EMPLOYEES:
+GET /api/v1/employees
+POST /api/v1/employees
+GET /api/v1/employees/{id}
+PUT /api/v1/employees/{id}
+
+SHIFTS:
+GET /api/v1/shifts
+POST /api/v1/shifts
+POST /api/v1/shift-assignments
+
+WORK RECORDS:
+GET /api/v1/work-sessions
+POST /api/v1/work-sessions
+PUT /api/v1/work-sessions/{id}
+POST /api/v1/work-sessions/bulk
+
+ATTENDANCE:
+GET /api/v1/attendance
+POST /api/v1/attendance
+POST /api/v1/attendance/import
+
+EXCEL:
+POST /api/v1/imports/upload
+GET /api/v1/imports/{id}/preview
+POST /api/v1/imports/{id}/validate
+POST /api/v1/imports/{id}/commit
+
+PAYROLL:
+POST /api/v1/payroll-runs
+POST /api/v1/payroll-runs/{id}/calculate
+POST /api/v1/payroll-runs/{id}/approve
+GET /api/v1/payroll-runs/{id}/payslips
+
+REPORTS:
+GET /api/v1/reports/attendance
+GET /api/v1/reports/work-hours
+GET /api/v1/reports/payroll
+
+Use pagination, filtering, sorting, validation, and consistent error responses.
+
+# 19. FRONTEND REQUIREMENTS
+
+Every module must have a real working page.
+
+Implement:
+
+- Dashboard cards.
+- Searchable data tables.
+- Advanced filters.
+- Add and edit forms.
+- Detail pages.
+- Date pickers.
+- Dropdowns.
+- Confirmation dialogs.
+- Excel upload interface.
+- Import preview.
+- Error reports.
+- Export buttons.
+- Charts.
+- Loading states.
+- Empty states.
+- Error states.
+
+All buttons must perform their intended actions.
+
+Do not create decorative buttons that do nothing.
+
+Connect every frontend module to its corresponding backend API.
+
+Use reusable components and consistent form validation.
+
+# 20. DASHBOARD
+
+The main dashboard should show:
+
+- Total employees.
+- Active employees.
+- Present today.
+- Absent today.
+- Late arrivals.
+- Employees currently on leave.
+- Total working hours today.
+- Extra shift hours.
+- Overtime hours.
+- Department-wise workforce.
+- Shift-wise attendance.
+- Recent employee additions.
+- Pending attendance approvals.
+- Pending payroll approvals.
+
+Provide filters for date, department, and shift.
+
+# 21. PROJECT DEVELOPMENT STRUCTURE
+
+Create this repository:
+
+millcore-hrms/
+
+frontend/
+  src/
+    components/
+    layouts/
+    pages/
+    features/
+      dashboard/
+      employees/
+      attendance/
+      work-management/
+      shifts/
+      leave/
+      overtime/
+      payroll/
+      bonus/
+      advances/
+      excel-import/
+      reports/
+      settings/
+    services/
+    hooks/
+    types/
+    utils/
+
+backend/
+  app/
+    api/
+    core/
+    models/
+    schemas/
+    repositories/
+    services/
+    imports/
+    reports/
+    tests/
+    main.py
+
+database/
+  migrations/
+  seed_data/
+
+storage/
+docs/
+tests/
+docker-compose.yml
+README.md
+
+Maintain separation between database models, business logic, API routes, and frontend components.
+
+# 22. IMPLEMENTATION STRATEGY
+
+Do not attempt to generate the entire application in one untested code dump.
+
+Work through these phases.
+
+PHASE 1 — FOUNDATION:
+- Inspect the existing workspace.
+- Set up frontend and backend.
+- Configure PostgreSQL.
+- Configure authentication.
+- Create database migrations.
+- Create application layout.
+- Build the dashboard.
+
+PHASE 2 — EMPLOYEE AND SHIFT MANAGEMENT:
+- Employee registration.
+- Employee profiles.
+- Departments.
+- Designations.
+- Shift creation.
+- Shift assignments.
+
+PHASE 3 — DAILY WORK AND ATTENDANCE:
+- Daily work register.
+- Multiple work sessions.
+- Regular and extra shifts.
+- Working-hour calculation engine.
+- Attendance.
+- Overnight shift handling.
+- Attendance approvals.
+
+PHASE 4 — EXCEL INTEGRATION:
+- XLSX and CSV import.
+- Column mapping.
+- Validation.
+- Duplicate detection.
+- Import preview.
+- Export templates.
+- Historical data import.
+
+PHASE 5 — PAYROLL:
+- Wage structures.
+- Overtime.
+- Bonus.
+- Deductions.
+- Advances.
+- Payroll processing.
+- Payslips.
+
+PHASE 6 — REPORTS AND FINALIZATION:
+- Analytics.
+- Reports.
+- Excel exports.
+- PDF exports.
+- Role permissions.
+- Audit logs.
+- Automated testing.
+- Deployment documentation.
+
+At the end of each phase:
+1. Run the application.
+2. Test implemented features.
+3. Fix errors.
+4. Verify database operations.
+5. Update documentation.
+6. Report what is complete and what remains.
+
+# 23. TESTING REQUIREMENTS
+
+Create actual automated tests.
+
+At minimum test:
+
+- Employee registration.
+- Duplicate employee IDs.
+- Shift assignments.
+- Overnight shifts.
+- Multiple work sessions.
+- Break deductions.
+- Extra shifts.
+- Overtime eligibility.
+- Missing punch times.
+- Overlapping work sessions.
+- Attendance calculation.
+- Leave integration.
+- Excel imports.
+- Duplicate Excel imports.
+- Invalid Excel rows.
+- Payroll calculations.
+- Bonus calculations.
+- Advance deductions.
+- User permissions.
+
+Use realistic test scenarios.
+
+Compare calculated working hours against independently verified expected results.
+
+Never mark a feature complete just because its page renders.
+
+# 24. IMPORTANT DEVELOPMENT RULES
+
+1. Actually create and modify project files in the workspace.
+2. Install dependencies and configure the environment.
+3. Implement real backend APIs.
+4. Connect the frontend to the backend.
+5. Create database migrations.
+6. Use realistic sample data for demonstration.
+7. Do not hardcode dashboard statistics.
+8. Do not use browser localStorage as the permanent database.
+9. Do not fake successful Excel imports.
+10. Do not create placeholder functionality and describe it as complete.
+11. Do not invent the mill's salary or overtime policies.
+12. Make business rules configurable.
+13. Preserve historical records.
+14. Keep sensitive information protected.
+15. Write clear setup and deployment instructions.
+
+If any business rule is unknown, create a configurable setting and document what needs confirmation rather than inventing a value.
+
+# 25. INITIAL EXECUTION INSTRUCTIONS
+
+Start by inspecting the current project workspace and all existing reference files.
+
+If sample Excel files, screenshots, or reference documents are available, inspect them before designing the final database.
+
+For Excel files:
+- List all worksheets.
+- Identify columns.
+- Identify formulas.
+- Understand employee ID relationships.
+- Identify daily, monthly, and yearly records.
+- Identify how regular shifts, extra shifts, and working hours are represented.
+- Identify existing payroll calculations.
+- Document ambiguities.
+
+Do not assume that different spreadsheets have identical structures.
+
+Use the reference UI as inspiration, but build a cleaner and more usable application.
+
+Before implementation, produce:
+1. Workspace inspection report.
+2. Excel workbook analysis, if files are available.
+3. Final database schema.
+4. Module implementation plan.
+5. Initial development milestones.
+
+Then immediately start implementing Phase 1.
+
+Do not stop after providing the plan. Continue building and testing the application.
+
+If a critical business decision blocks a feature, clearly explain the missing information and continue with other independent modules.
+
+# FINAL EXPECTATION
+
+Deliver a working, full-stack Spinning Mill HRMS that can eventually replace the existing Excel-based workforce management process.
+
+The system must provide a single reliable source of truth for employee records, daily working hours, shifts, attendance, extra shifts, overtime, payroll, bonuses, and reports.
+
+The most important priorities are:
+
+1. Accuracy of daily working-hour calculations.
+2. Reliable Excel import and export.
+3. Correct shift and extra-shift handling.
+4. Accurate attendance records.
+5. Auditable payroll calculations.
+6. Ease of use for mill administrators and staff.
+
+Build this as a real application, not merely a UI prototype.
+
+Start with workspace inspection and Phase 1 implementation now.
