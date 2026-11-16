@@ -21,6 +21,7 @@ from backend.app.api.routes_advances import router as advances_router
 from backend.app.api.routes_bonus import router as bonus_router
 from backend.app.api.routes_excel import router as excel_router
 from backend.app.api.routes_reports import router as reports_router
+from backend.app.api.routes_rates import router as rates_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -64,6 +65,7 @@ app.include_router(advances_router, prefix=api_v1)
 app.include_router(bonus_router, prefix=api_v1)
 app.include_router(excel_router, prefix=api_v1)
 app.include_router(reports_router, prefix=api_v1)
+app.include_router(rates_router, prefix=api_v1)
 
 @app.get("/health")
 def health():

@@ -11,8 +11,8 @@ class Settings(BaseSettings):
     # Database config: default to local SQLite with thread safety, configurable to PostgreSQL
     DATABASE_URL: str = os.getenv("DATABASE_URL", "sqlite:///./hrms.db")
     
-    # Mill Operations Defaults (2-Shift System: Morning 8am-8pm, Night 8pm-8am, + 24h option)
-    DEFAULT_REGULAR_SHIFT_HOURS: float = 12.0
+    # Mill Operations Defaults (Configurable Shift Standards)
+    DEFAULT_REGULAR_SHIFT_HOURS: float = 8.0
     DEFAULT_GRACE_PERIOD_MINUTES: int = 15
     DEFAULT_OVERTIME_RATE_MULTIPLIER: float = 1.5
     DEFAULT_ATTENDANCE_BONUS: float = 1500.0
