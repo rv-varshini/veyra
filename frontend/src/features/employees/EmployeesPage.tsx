@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Users, UserPlus, Search, Filter, Edit2, CheckCircle2,
-  XCircle, Phone, Building, Briefcase, DollarSign, X, Trash2
+  Users, UserPlus, Search, Edit2, Phone, Eye, Lock,
+  AlertTriangle, ShieldAlert, X, UserMinus, RefreshCw
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { Employee, Department, Designation, Shift } from '../../types';
@@ -16,36 +16,57 @@ export const EmployeesPage: React.FC = () => {
   // Search & Filters
   const [search, setSearch] = useState('');
   const [selectedDept, setSelectedDept] = useState<number | undefined>(undefined);
-  const [selectedStatus, setSelectedStatus] = useState<string>('');
+  const [selectedStatus, setSelectedStatus] = useState<string>('ACTIVE');
+  const [includeInactive, setIncludeInactive] = useState(false);
 
   // Modals
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingEmp, setEditingEmp] = useState<Employee | null>(null);
 
-  // Form State
-  const [formData, setFormData] = useState({
+  // Aadhaar Reveal Modal
+  const [revealEmp, setRevealEmp] = useState<Employee | null>(null);
+  const [revealReason, setRevealReason] = useState('');
+  const [revealedAadhaar, setRevealedAadhaar] = useState<string | null>(null);
+  const [revealLoading, setRevealLoading] = useState(false);
+
+  // Form State (Only Employee ID and Name are required)
+  const [formData, setFormData] = useState<{
+    employee_id: string;
+    name: string;
+    aadhaar: string;
+    department_id?: number;
+    shift_id?: number;
+    designation_id?: number;
+    mobile: string;
+    gender: string;
+    joining_date: string;
+    employment_type: string;
+    bank_account_number: string;
+    bank_ifsc: string;
+    address: string;
+  }>({
     employee_id: '',
-    first_name: '',
-    last_name: '',
+    name: '',
+    aadhaar: '',
+    department_id: undefined,
+    shift_id: undefined,
+    designation_id: undefined,
+    mobile: '',
     gender: 'MALE',
-    mobile_number: '',
-    department_id: 1,
-    designation_id: 1,
-    default_shift_id: 1,
+    joining_date: new Date().toISOString().split('T')[0],
     employment_type: 'PERMANENT',
-    employment_status: 'ACTIVE',
-    basic_salary_or_daily_wage: 650,
-    wage_type: 'DAILY',
     bank_account_number: '',
     bank_ifsc: '',
-    payment_method: 'BANK_TRANSFER'
+    address: ''
   });
 
   const loadData = async () => {
     try {
       setLoading(true);
+      const isIncInactive = selectedStatus === 'ALL' || selectedStatus === 'INACTIVE';
+      const statusParam = selectedStatus === 'ALL' ? undefined : selectedStatus;
       const [empRes, deptRes, desigRes, shiftRes] = await Promise.all([
-        api.getEmployees(search, selectedDept, selectedStatus || undefined),
+        api.getEmployees(search, selectedDept, statusParam, isIncInactive),
         api.getDepartments(),
         api.getDesignations(),
         api.getShifts()
@@ -54,9 +75,6 @@ export const EmployeesPage: React.FC = () => {
       setDepartments(deptRes);
       setDesignations(desigRes);
       setShifts(shiftRes);
-      if (deptRes.length > 0 && formData.department_id === 1) {
-        setFormData(prev => ({ ...prev, department_id: deptRes[0].id }));
-      }
     } catch (err) {
       console.error('Failed to load employees:', err);
     } finally {
@@ -70,26 +88,41 @@ export const EmployeesPage: React.FC = () => {
 
   const handleCreateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!formData.employee_id.trim() || !formData.name.trim()) {
+      alert('Employee ID and Name are required.');
+      return;
+    }
     try {
-      await api.createEmployee(formData);
+      await api.createEmployee({
+        employee_id: formData.employee_id.trim().toUpperCase(),
+        name: formData.name.trim(),
+        aadhaar: formData.aadhaar.trim() || undefined,
+        department_id: formData.department_id || undefined,
+        shift_id: formData.shift_id || undefined,
+        designation_id: formData.designation_id || undefined,
+        mobile: formData.mobile.trim() || undefined,
+        gender: formData.gender,
+        joining_date: formData.joining_date,
+        employment_type: formData.employment_type,
+        bank_account_number: formData.bank_account_number.trim() || undefined,
+        bank_ifsc: formData.bank_ifsc.trim() || undefined,
+        address: formData.address.trim() || undefined
+      });
       setShowAddModal(false);
-      // Reset form
       setFormData({
         employee_id: '',
-        first_name: '',
-        last_name: '',
+        name: '',
+        aadhaar: '',
+        department_id: undefined,
+        shift_id: undefined,
+        designation_id: undefined,
+        mobile: '',
         gender: 'MALE',
-        mobile_number: '',
-        department_id: departments[0]?.id || 1,
-        designation_id: designations[0]?.id || 1,
-        default_shift_id: shifts[0]?.id || 1,
+        joining_date: new Date().toISOString().split('T')[0],
         employment_type: 'PERMANENT',
-        employment_status: 'ACTIVE',
-        basic_salary_or_daily_wage: 650,
-        wage_type: 'DAILY',
         bank_account_number: '',
         bank_ifsc: '',
-        payment_method: 'BANK_TRANSFER'
+        address: ''
       });
       loadData();
     } catch (err: any) {
@@ -102,15 +135,13 @@ export const EmployeesPage: React.FC = () => {
     if (!editingEmp) return;
     try {
       await api.updateEmployee(editingEmp.id, {
-        first_name: editingEmp.first_name,
-        last_name: editingEmp.last_name,
-        mobile_number: editingEmp.mobile_number,
-        department_id: editingEmp.department_id,
-        designation_id: editingEmp.designation_id,
-        default_shift_id: editingEmp.default_shift_id,
-        employment_status: editingEmp.employment_status,
-        basic_salary_or_daily_wage: editingEmp.basic_salary_or_daily_wage,
-        wage_type: editingEmp.wage_type
+        name: editingEmp.name || `${editingEmp.first_name || ''} ${editingEmp.last_name || ''}`.trim(),
+        mobile: editingEmp.mobile || editingEmp.mobile_number,
+        department_id: editingEmp.department_id || undefined,
+        shift_id: editingEmp.shift_id || editingEmp.default_shift_id || undefined,
+        designation_id: editingEmp.designation_id || undefined,
+        status: editingEmp.status || editingEmp.employment_status,
+        aadhaar: editingEmp.aadhaar || undefined
       });
       setEditingEmp(null);
       loadData();
@@ -119,14 +150,28 @@ export const EmployeesPage: React.FC = () => {
     }
   };
 
-  const handleDelete = async (emp: Employee) => {
-    if (window.confirm(`Are you sure you want to delete employee ${emp.employee_id}?`)) {
+  const handleDeactivate = async (emp: Employee) => {
+    if (window.confirm(`Deactivate employee ${emp.employee_code || emp.employee_id} (${emp.name})? Inactive employees remain visible in historical reports.`)) {
       try {
         await api.deleteEmployee(emp.id);
         loadData();
       } catch (err: any) {
-        alert(`Delete failed: ${err.message}`);
+        alert(`Deactivation failed: ${err.message}`);
       }
+    }
+  };
+
+  const handleRevealSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!revealEmp || !revealReason.trim()) return;
+    try {
+      setRevealLoading(true);
+      const res = await api.revealAadhaar(revealEmp.id, revealReason.trim());
+      setRevealedAadhaar(res.full_aadhaar);
+    } catch (err: any) {
+      alert(`Reveal failed: ${err.message}`);
+    } finally {
+      setRevealLoading(false);
     }
   };
 
@@ -139,7 +184,7 @@ export const EmployeesPage: React.FC = () => {
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
             <input
               type="text"
-              placeholder="Search by Employee ID, Name, Phone..."
+              placeholder="Search by Employee ID, Name, Mobile..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full pl-9 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-500"
@@ -162,10 +207,9 @@ export const EmployeesPage: React.FC = () => {
             onChange={(e) => setSelectedStatus(e.target.value)}
             className="px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-500"
           >
-            <option value="">All Statuses</option>
-            <option value="ACTIVE">Active</option>
-            <option value="INACTIVE">Inactive</option>
-            <option value="ON_LEAVE">On Leave</option>
+            <option value="ACTIVE">Active Only</option>
+            <option value="INACTIVE">Inactive Only</option>
+            <option value="ALL">All Employees</option>
           </select>
         </div>
 
@@ -188,7 +232,7 @@ export const EmployeesPage: React.FC = () => {
               {employees.length} Records
             </span>
           </div>
-          <span className="text-xs text-slate-400">Spinning & Textile Workforce</span>
+          <span className="text-xs text-slate-400">Department &amp; Shift Assigned Workforce</span>
         </div>
 
         <div className="overflow-x-auto">
@@ -196,12 +240,11 @@ export const EmployeesPage: React.FC = () => {
             <thead className="bg-slate-50/80 text-slate-500 font-semibold border-b border-slate-200/80">
               <tr>
                 <th className="px-6 py-3">Emp ID</th>
-                <th className="px-4 py-3">Full Name</th>
+                <th className="px-4 py-3 min-w-[140px]">Employee Name</th>
                 <th className="px-4 py-3">Department</th>
-                <th className="px-4 py-3">Designation</th>
                 <th className="px-4 py-3">Assigned Shift</th>
-                <th className="px-4 py-3">Wage Rate</th>
-                <th className="px-4 py-3">Contact</th>
+                <th className="px-4 py-3">Mobile</th>
+                <th className="px-4 py-3">Aadhaar (Masked)</th>
                 <th className="px-4 py-3">Status</th>
                 <th className="px-6 py-3 text-right">Actions</th>
               </tr>
@@ -209,48 +252,71 @@ export const EmployeesPage: React.FC = () => {
             <tbody className="divide-y divide-slate-100">
               {loading ? (
                 <tr>
-                  <td colSpan={9} className="px-6 py-8 text-center text-slate-400">Loading worker directory...</td>
+                  <td colSpan={8} className="px-6 py-8 text-center text-slate-400">Loading worker directory...</td>
                 </tr>
               ) : employees.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="px-6 py-8 text-center text-slate-400">No employees match the filter criteria.</td>
+                  <td colSpan={8} className="px-6 py-8 text-center text-slate-400">No employees match the filter criteria.</td>
                 </tr>
               ) : (
                 employees.map((emp) => (
                   <tr key={emp.id} className="hover:bg-slate-50/60 transition-colors">
                     <td className="px-6 py-3 font-mono font-bold text-blue-700">
-                      {emp.employee_id}
+                      {emp.employee_code || emp.employee_id}
                     </td>
-                    <td className="px-4 py-3 font-medium text-slate-900">
-                      {emp.first_name} {emp.last_name}
-                      <span className="block text-[10px] text-slate-400 font-normal capitalize">
-                        {emp.employment_type.toLowerCase()}
-                      </span>
+                    <td className="px-4 py-3">
+                      <div className="font-semibold text-slate-900 text-sm">
+                        {emp.name || `${emp.first_name || ''} ${emp.last_name || ''}`.trim()}
+                      </div>
+                      
                     </td>
                     <td className="px-4 py-3 text-slate-700 font-medium">
-                      {emp.department_name || 'Spinning'}
-                    </td>
-                    <td className="px-4 py-3 text-slate-600">
-                      {emp.designation_title || 'Operator'}
+                      {emp.department_name ? (
+                        <span className="text-slate-800">{emp.department_name}</span>
+                      ) : (
+                        <span className="text-amber-800 italic">Not Assigned</span>
+                      )}
                     </td>
                     <td className="px-4 py-3">
-                      <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
-                        {emp.shift_name || 'A Shift'}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 font-mono font-semibold text-slate-800">
-                      INR {emp.basic_salary_or_daily_wage}
-                      <span className="text-[10px] text-slate-400 font-normal">/{emp.wage_type === 'DAILY' ? 'day' : 'mo'}</span>
+                      {emp.shift_name ? (
+                        <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                          {emp.shift_name}
+                        </span>
+                      ) : (
+                        <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                          Unassigned
+                        </span>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-slate-600 font-mono text-[11px]">
-                      {emp.mobile_number || 'N/A'}
+                      {emp.mobile || emp.mobile_number || '—'}
                     </td>
                     <td className="px-4 py-3">
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${emp.employment_status === 'ACTIVE'
+                      {emp.aadhaar_last4 ? (
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-mono text-slate-700">{emp.aadhaar_last4}</span>
+                          <button
+                            onClick={() => {
+                              setRevealEmp(emp);
+                              setRevealedAadhaar(null);
+                              setRevealReason('');
+                            }}
+                            className="p-1 text-slate-400 hover:text-blue-600 transition-colors"
+                            title="Reveal Full Aadhaar (Admin Audit Required)"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="text-slate-400">—</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${(emp.status || emp.employment_status) === 'ACTIVE'
                           ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                           : 'bg-rose-50 text-rose-700 border border-rose-200'
                         }`}>
-                        {emp.employment_status}
+                        {emp.status || emp.employment_status || 'ACTIVE'}
                       </span>
                     </td>
                     <td className="px-6 py-3 text-right space-x-1">
@@ -261,13 +327,15 @@ export const EmployeesPage: React.FC = () => {
                       >
                         <Edit2 className="w-3.5 h-3.5" />
                       </button>
-                      <button
-                        onClick={() => handleDelete(emp)}
-                        className="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded transition-colors"
-                        title="Delete Employee"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                      {(emp.status || emp.employment_status) === 'ACTIVE' && (
+                        <button
+                          onClick={() => handleDeactivate(emp)}
+                          className="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded transition-colors"
+                          title="Deactivate Employee (Soft Delete)"
+                        >
+                          <UserMinus className="w-3.5 h-3.5" />
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))
@@ -277,14 +345,14 @@ export const EmployeesPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Add Employee Modal */}
+      {/* Add Employee Modal (Only ID and Name required) */}
       {showAddModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl shadow-xl border border-slate-200 max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+          <div className="bg-white rounded-xl shadow-xl border border-slate-200 max-w-xl w-full max-h-[90vh] overflow-y-auto">
             <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between sticky top-0 bg-white z-10">
               <h3 className="font-bold text-slate-800 text-sm flex items-center gap-2">
                 <UserPlus className="w-4 h-4 text-blue-600" />
-                Register New Mill Worker
+                Register New Employee
               </h3>
               <button onClick={() => setShowAddModal(false)} className="text-slate-400 hover:text-slate-600">
                 <X className="w-4 h-4" />
@@ -292,72 +360,53 @@ export const EmployeesPage: React.FC = () => {
             </div>
 
             <form onSubmit={handleCreateSubmit} className="p-6 space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Employee ID *</label>
+                  <label className="block text-[11px] font-semibold text-slate-700 uppercase mb-1">Employee ID *</label>
                   <input
                     type="text"
                     required
-                    placeholder="e.g. SPN0120"
+                    placeholder="e.g. SPN0101"
                     value={formData.employee_id}
                     onChange={(e) => setFormData({ ...formData, employee_id: e.target.value.toUpperCase() })}
                     className="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 font-mono"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-600 uppercase mb-1">First Name *</label>
+                  <label className="block text-[11px] font-semibold text-slate-700 uppercase mb-1">Full Name (Unicode / Tamil) *</label>
                   <input
                     type="text"
                     required
-                    value={formData.first_name}
-                    onChange={(e) => setFormData({ ...formData, first_name: e.target.value })}
-                    className="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Last Name *</label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.last_name}
-                    onChange={(e) => setFormData({ ...formData, last_name: e.target.value })}
+                    placeholder="e.g. K. Murugan (முருகன்)"
+                    value={formData.name}
+                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                     className="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Department *</label>
+                  <label className="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Department (Optional)</label>
                   <select
-                    value={formData.department_id}
-                    onChange={(e) => setFormData({ ...formData, department_id: Number(e.target.value) })}
+                    value={formData.department_id || ''}
+                    onChange={(e) => setFormData({ ...formData, department_id: e.target.value ? Number(e.target.value) : undefined })}
                     className="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500"
                   >
+                    <option value="">-- Assign Later --</option>
                     {departments.map((d) => (
                       <option key={d.id} value={d.id}>{d.name}</option>
                     ))}
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Designation *</label>
+                  <label className="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Shift (Optional)</label>
                   <select
-                    value={formData.designation_id}
-                    onChange={(e) => setFormData({ ...formData, designation_id: Number(e.target.value) })}
+                    value={formData.shift_id || ''}
+                    onChange={(e) => setFormData({ ...formData, shift_id: e.target.value ? Number(e.target.value) : undefined })}
                     className="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500"
                   >
-                    {designations.map((d) => (
-                      <option key={d.id} value={d.id}>{d.title}</option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Default Shift *</label>
-                  <select
-                    value={formData.default_shift_id}
-                    onChange={(e) => setFormData({ ...formData, default_shift_id: Number(e.target.value) })}
-                    className="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500"
-                  >
+                    <option value="">-- Assign Later --</option>
                     {shifts.map((s) => (
                       <option key={s.id} value={s.id}>{s.name} ({s.shift_code})</option>
                     ))}
@@ -365,75 +414,65 @@ export const EmployeesPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Wage Basis</label>
-                  <select
-                    value={formData.wage_type}
-                    onChange={(e) => setFormData({ ...formData, wage_type: e.target.value })}
-                    className="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500"
-                  >
-                    <option value="DAILY">Daily Wage</option>
-                    <option value="MONTHLY">Monthly Salary</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Wage Rate (INR)</label>
-                  <input
-                    type="number"
-                    value={formData.basic_salary_or_daily_wage}
-                    onChange={(e) => setFormData({ ...formData, basic_salary_or_daily_wage: Number(e.target.value) })}
-                    className="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 font-mono"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Mobile Contact</label>
+                  <label className="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Mobile Number (Optional)</label>
                   <input
                     type="text"
                     placeholder="+91 98..."
-                    value={formData.mobile_number}
-                    onChange={(e) => setFormData({ ...formData, mobile_number: e.target.value })}
+                    value={formData.mobile}
+                    onChange={(e) => setFormData({ ...formData, mobile: e.target.value })}
                     className="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 font-mono"
                   />
                 </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100">
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Bank Account Number</label>
+                  <label className="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Aadhaar (Optional, 12 Digits)</label>
                   <input
                     type="text"
-                    placeholder="e.g. 50100492819..."
+                    maxLength={12}
+                    placeholder="12-digit number (Verhoeff validated)"
+                    value={formData.aadhaar}
+                    onChange={(e) => setFormData({ ...formData, aadhaar: e.target.value.replace(/\D/g, '') })}
+                    className="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 font-mono"
+                  />
+                  <p className="text-[10px] text-slate-400 mt-0.5">Encrypted at rest with AES-256; displayed as masked.</p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Bank Account No.</label>
+                  <input
+                    type="text"
                     value={formData.bank_account_number}
                     onChange={(e) => setFormData({ ...formData, bank_account_number: e.target.value })}
-                    className="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 font-mono"
+                    className="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg font-mono focus:ring-1 focus:ring-blue-500"
                   />
                 </div>
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Bank IFSC</label>
                   <input
                     type="text"
-                    placeholder="e.g. HDFC0001234"
                     value={formData.bank_ifsc}
                     onChange={(e) => setFormData({ ...formData, bank_ifsc: e.target.value.toUpperCase() })}
-                    className="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 font-mono"
+                    className="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg font-mono focus:ring-1 focus:ring-blue-500"
                   />
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
+              <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setShowAddModal(false)}
-                  className="px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg"
+                  className="px-3 py-1.5 text-xs text-slate-600 hover:bg-slate-100 rounded-lg"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-1.5 text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 rounded-lg shadow-sm"
+                  className="px-4 py-1.5 text-xs bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg shadow-sm"
                 >
-                  Save Employee
+                  Register Worker
                 </button>
               </div>
             </form>
@@ -444,55 +483,94 @@ export const EmployeesPage: React.FC = () => {
       {/* Edit Employee Modal */}
       {editingEmp && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl shadow-xl border border-slate-200 max-w-md w-full">
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-              <h3 className="font-bold text-slate-800 text-sm">Edit Employee ({editingEmp.employee_id})</h3>
+          <div className="bg-white rounded-xl shadow-xl border border-slate-200 max-w-lg w-full max-h-[90vh] overflow-y-auto">
+            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between sticky top-0 bg-white z-10">
+              <h3 className="font-bold text-slate-800 text-sm flex items-center gap-2">
+                <Edit2 className="w-4 h-4 text-blue-600" />
+                Edit Employee {editingEmp.employee_code || editingEmp.employee_id}
+              </h3>
               <button onClick={() => setEditingEmp(null)} className="text-slate-400 hover:text-slate-600">
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <form onSubmit={handleUpdateSubmit} className="p-6 space-y-3">
+
+            <form onSubmit={handleUpdateSubmit} className="p-6 space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">First Name</label>
+                <label className="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Full Name</label>
                 <input
                   type="text"
-                  value={editingEmp.first_name}
-                  onChange={(e) => setEditingEmp({ ...editingEmp, first_name: e.target.value })}
-                  className="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg"
+                  required
+                  value={editingEmp.name || `${editingEmp.first_name || ''} ${editingEmp.last_name || ''}`.trim()}
+                  onChange={(e) => setEditingEmp({ ...editingEmp, name: e.target.value })}
+                  className="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:ring-1 focus:ring-blue-500"
                 />
               </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Department</label>
+                  <select
+                    value={editingEmp.department_id || ''}
+                    onChange={(e) => setEditingEmp({ ...editingEmp, department_id: e.target.value ? Number(e.target.value) : undefined })}
+                    className="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:ring-1 focus:ring-blue-500"
+                  >
+                    <option value="">-- Unassigned --</option>
+                    {departments.map((d) => (
+                      <option key={d.id} value={d.id}>{d.name}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Shift</label>
+                  <select
+                    value={editingEmp.shift_id || editingEmp.default_shift_id || ''}
+                    onChange={(e) => setEditingEmp({ ...editingEmp, shift_id: e.target.value ? Number(e.target.value) : undefined })}
+                    className="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:ring-1 focus:ring-blue-500"
+                  >
+                    <option value="">-- Unassigned --</option>
+                    {shifts.map((s) => (
+                      <option key={s.id} value={s.id}>{s.name} ({s.shift_code})</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Mobile</label>
+                  <input
+                    type="text"
+                    value={editingEmp.mobile || editingEmp.mobile_number || ''}
+                    onChange={(e) => setEditingEmp({ ...editingEmp, mobile: e.target.value })}
+                    className="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg font-mono focus:ring-1 focus:ring-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Status</label>
+                  <select
+                    value={editingEmp.status || editingEmp.employment_status || 'ACTIVE'}
+                    onChange={(e) => setEditingEmp({ ...editingEmp, status: e.target.value, employment_status: e.target.value })}
+                    className="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:ring-1 focus:ring-blue-500"
+                  >
+                    <option value="ACTIVE">ACTIVE</option>
+                    <option value="INACTIVE">INACTIVE</option>
+                  </select>
+                </div>
+              </div>
+
               <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Last Name</label>
+                <label className="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Update Aadhaar (Optional)</label>
                 <input
                   type="text"
-                  value={editingEmp.last_name}
-                  onChange={(e) => setEditingEmp({ ...editingEmp, last_name: e.target.value })}
-                  className="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg"
+                  maxLength={12}
+                  placeholder="Enter 12 digits to update"
+                  value={editingEmp.aadhaar || ''}
+                  onChange={(e) => setEditingEmp({ ...editingEmp, aadhaar: e.target.value.replace(/\D/g, '') })}
+                  className="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg font-mono focus:ring-1 focus:ring-blue-500"
                 />
               </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Status</label>
-                <select
-                  value={editingEmp.employment_status}
-                  onChange={(e) => setEditingEmp({ ...editingEmp, employment_status: e.target.value })}
-                  className="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg"
-                >
-                  <option value="ACTIVE">ACTIVE</option>
-                  <option value="INACTIVE">INACTIVE</option>
-                  <option value="ON_LEAVE">ON_LEAVE</option>
-                  <option value="TERMINATED">TERMINATED</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">Wage Rate</label>
-                <input
-                  type="number"
-                  value={editingEmp.basic_salary_or_daily_wage}
-                  onChange={(e) => setEditingEmp({ ...editingEmp, basic_salary_or_daily_wage: Number(e.target.value) })}
-                  className="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg font-mono"
-                />
-              </div>
-              <div className="flex items-center justify-end gap-3 pt-3">
+
+              <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setEditingEmp(null)}
@@ -502,16 +580,94 @@ export const EmployeesPage: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-1.5 text-xs bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700"
+                  className="px-4 py-1.5 text-xs bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg shadow-sm"
                 >
-                  Update
+                  Save Changes
                 </button>
               </div>
             </form>
           </div>
         </div>
       )}
+
+      {/* Aadhaar Audited Reveal Modal (Admin Role) */}
+      {revealEmp && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl shadow-xl border border-slate-200 max-w-md w-full p-6 space-y-4">
+            <div className="flex items-center gap-2 text-slate-900 font-bold text-sm">
+              <ShieldAlert className="w-5 h-5 text-amber-600" />
+              <span>Aadhaar Security: Full Decrypted View</span>
+            </div>
+
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Viewing unmasked Aadhaar data is restricted to Administrators for statutory compliance. Every reveal is logged to the immutable audit trail with timestamp and reason.
+            </p>
+
+            {revealedAadhaar ? (
+              <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-xl space-y-2">
+                <span className="text-[11px] font-semibold text-emerald-800 uppercase tracking-wider block">
+                  Decrypted Aadhaar Number:
+                </span>
+                <div className="text-lg font-mono font-bold text-emerald-950 tracking-widest">
+                  {revealedAadhaar.replace(/(\d{4})/g, '$1 ').trim()}
+                </div>
+                <p className="text-[10px] text-emerald-700">Logged to audit trail as authorized view.</p>
+              </div>
+            ) : (
+              <form onSubmit={handleRevealSubmit} className="space-y-3">
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-700 uppercase mb-1">
+                    Justification / Audit Reason *
+                  </label>
+                  <textarea
+                    required
+                    rows={2}
+                    placeholder="e.g. PF registration, statutory audit verification..."
+                    value={revealReason}
+                    onChange={(e) => setRevealReason(e.target.value)}
+                    className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-amber-500"
+                  />
+                </div>
+
+                <div className="flex items-center justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRevealEmp(null);
+                      setRevealedAadhaar(null);
+                    }}
+                    className="px-3 py-1.5 text-xs text-slate-600 hover:bg-slate-100 rounded-lg"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={revealLoading || !revealReason.trim()}
+                    className="px-4 py-1.5 text-xs bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-lg shadow-sm flex items-center gap-1.5"
+                  >
+                    {revealLoading && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
+                    <span>Confirm &amp; Reveal</span>
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {revealedAadhaar && (
+              <div className="flex justify-end pt-2">
+                <button
+                  onClick={() => {
+                    setRevealEmp(null);
+                    setRevealedAadhaar(null);
+                  }}
+                  className="px-4 py-1.5 text-xs bg-slate-800 hover:bg-slate-900 text-white font-semibold rounded-lg"
+                >
+                  Close
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 };
-

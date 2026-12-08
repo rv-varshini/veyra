@@ -23,8 +23,8 @@ def list_payroll_runs(db: Session = Depends(get_db)):
             item_outs.append(PayrollItemOut(
                 id=it.id,
                 employee_id=it.employee_id,
-                employee_code=emp.employee_id if emp else "SPN",
-                employee_name=f"{emp.first_name} {emp.last_name}" if emp else "Unknown",
+                employee_code=emp.display_code if emp else "SPN",
+                employee_name=emp.display_name if emp else "Unknown",
                 department_name=emp.department.name if emp and emp.department else "Spinning",
                 payable_days=it.payable_days,
                 regular_hours=it.regular_hours,
@@ -77,8 +77,8 @@ def generate_payroll_run(
         item_outs.append(PayrollItemOut(
             id=it.id,
             employee_id=it.employee_id,
-            employee_code=emp.employee_id if emp else "SPN",
-            employee_name=f"{emp.first_name} {emp.last_name}" if emp else "Unknown",
+            employee_code=emp.display_code if emp else "SPN",
+            employee_name=emp.display_name if emp else "Unknown",
             department_name=emp.department.name if emp and emp.department else "Spinning",
             payable_days=it.payable_days,
             regular_hours=it.regular_hours,

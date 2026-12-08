@@ -70,8 +70,8 @@ class ReportService:
 
         emp_table_data = [
             [
-                Paragraph("<b>Employee ID:</b>", header_cell_style), Paragraph(emp.employee_id, val_cell_style),
-                Paragraph("<b>Full Name:</b>", header_cell_style), Paragraph(f"{emp.first_name} {emp.last_name}", val_cell_style)
+                Paragraph("<b>Employee ID:</b>", header_cell_style), Paragraph(emp.display_code, val_cell_style),
+                Paragraph("<b>Full Name:</b>", header_cell_style), Paragraph(emp.display_name, val_cell_style)
             ],
             [
                 Paragraph("<b>Department:</b>", header_cell_style), Paragraph(dept_name, val_cell_style),

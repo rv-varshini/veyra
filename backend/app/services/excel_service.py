@@ -1,6 +1,7 @@
 import io
 import json
-from datetime import date, datetime
+import re
+from datetime import date, datetime, timedelta
 from typing import Dict, Any, List, Tuple, Optional
 import pandas as pd
 import openpyxl
@@ -13,6 +14,7 @@ from backend.app.models.entities import (
 from backend.app.services.calculation_engine import (
     WorkingHoursCalculationEngine, SessionCalculationInput
 )
+from backend.app.services.hours_sheet_service import parse_header_date, normalise_emp_id
 
 class ExcelService:
 
@@ -101,6 +103,56 @@ class ExcelService:
 
         df_mapped = df.rename(columns=col_map)
 
+        # Check if file is a horizontal matrix attendance / hours sheet (like Book2.xlsx or template)
+        has_explicit_session_cols = any(c in col_map.values() for c in ("start_time", "end_time"))
+        day_cols = [c for c in df.columns if re.match(r'^(d\d+|day\d+|\d{1,2}[/.-]\d{1,2})', str(c).strip().lower()) or parse_header_date(c) is not None]
+
+        if not has_explicit_session_cols and day_cols:
+            id_col = next((c for c, m in col_map.items() if m == "employee_id"), df.columns[0])
+            name_col = next((c for c in df.columns if any(k in str(c).lower() for k in ("name", "worker"))), None)
+
+            base_date = date.today()
+            unpivoted_rows = []
+            for r_idx, r_val in df.iterrows():
+                emp_id_val = str(r_val[id_col]).strip() if pd.notna(r_val[id_col]) else ""
+                emp_name_val = str(r_val[name_col]).strip() if name_col and pd.notna(r_val[name_col]) else ""
+                if not emp_id_val or emp_id_val.lower() == "nan":
+                    continue
+                for c_day in day_cols:
+                    hours_val = r_val[c_day]
+                    try:
+                        h = float(hours_val) if pd.notna(hours_val) else 0.0
+                    except (ValueError, TypeError):
+                        h = 0.0
+
+                    parsed_d = parse_header_date(c_day)
+                    if parsed_d:
+                        w_date = parsed_d.strftime("%Y-%m-%d")
+                    else:
+                        m_day = re.search(r'\d+', str(c_day))
+                        day_num = int(m_day.group(0)) if m_day else 1
+                        w_date = (base_date + timedelta(days=day_num - 1)).strftime("%Y-%m-%d")
+
+                    # Calculate session time (standard mill morning start at 08:00)
+                    start_h = 8
+                    end_h = int(start_h + h) % 24
+                    end_m = int(round((h % 1) * 60))
+                    start_time_str = f"{start_h:02d}:00"
+                    end_time_str = f"{end_h:02d}:{end_m:02d}" if h > 0 else "08:00"
+
+                    unpivoted_rows.append({
+                        "employee_id": emp_id_val,
+                        "work_date": w_date,
+                        "shift_code": "M",
+                        "session_type": "REGULAR_SHIFT",
+                        "start_time": start_time_str,
+                        "end_time": end_time_str,
+                        "break_minutes": 0,
+                        "remarks": f"Hours sheet ({c_day}: {h}h) {emp_name_val}".strip()
+                    })
+            if unpivoted_rows:
+                df_mapped = pd.DataFrame(unpivoted_rows)
+
         # Batch creation
         batch = ImportBatch(
             file_name=filename,
@@ -114,8 +166,21 @@ class ExcelService:
         valid_count = 0
         error_count = 0
 
-        # Query all active employees and shifts for fast memory lookup
-        existing_employees = {e.employee_id.upper(): e for e in db.query(Employee).all()}
+        # Query all active employees and shifts for fast memory lookup (multi-key)
+        existing_employees = {}
+        for e in db.query(Employee).all():
+            if e.employee_id:
+                existing_employees[str(e.employee_id).upper()] = e
+                existing_employees[str(e.employee_id).lstrip("0").upper()] = e
+            if getattr(e, "employee_code", None) and e.employee_code:
+                existing_employees[str(e.employee_code).upper()] = e
+                existing_employees[str(e.employee_code).lstrip("0").upper()] = e
+            existing_employees[str(e.id)] = e
+            if e.name:
+                existing_employees[e.name.strip().upper()] = e
+            if e.first_name:
+                existing_employees[e.first_name.strip().upper()] = e
+
         existing_shifts = {s.shift_code.upper(): s for s in db.query(Shift).all()}
 
         for idx, row in df_mapped.iterrows():
@@ -154,10 +219,9 @@ class ExcelService:
                 is_valid = False
                 errors.append("Start time or End time is missing")
             else:
-                try:
-                    WorkingHoursCalculationEngine.parse_time(raw_start)
-                    WorkingHoursCalculationEngine.parse_time(raw_end)
-                except Exception:
+                m_s = re.match(r'^(\d{1,2}):(\d{2})', raw_start)
+                m_e = re.match(r'^(\d{1,2}):(\d{2})', raw_end)
+                if not m_s or not m_e:
                     is_valid = False
                     errors.append(f"Invalid time format (expected HH:MM, got '{raw_start}', '{raw_end}')")
 
@@ -362,8 +426,8 @@ class ExcelService:
         for row_idx, s in enumerate(summaries, 2):
             emp = s.employee
             dept_name = emp.department.name if emp and emp.department else "Spinning"
-            emp_name = f"{emp.first_name} {emp.last_name}" if emp else "Unknown"
-            emp_code = emp.employee_id if emp else f"ID-{s.employee_id}"
+            emp_name = emp.display_name if emp else "Unknown"
+            emp_code = emp.display_code if emp else f"ID-{s.employee_id}"
 
             vals = [
                 emp_code, emp_name, dept_name, str(s.work_date), s.assigned_shift_code,

@@ -31,8 +31,8 @@ def list_bonus_records(
         results.append(BonusRecordOut(
             id=r.id,
             employee_id=r.employee_id,
-            employee_code=emp.employee_id if emp else None,
-            employee_name=f"{emp.first_name} {emp.last_name}" if emp else None,
+            employee_code=emp.display_code if emp else None,
+            employee_name=emp.display_name if emp else None,
             bonus_name=r.bonus_name,
             amount=r.amount,
             payout_month=r.payout_month,
@@ -64,8 +64,8 @@ def grant_bonus(
     return BonusRecordOut(
         id=rec.id,
         employee_id=rec.employee_id,
-        employee_code=emp.employee_id,
-        employee_name=f"{emp.first_name} {emp.last_name}",
+        employee_code=emp.display_code,
+        employee_name=emp.display_name,
         bonus_name=rec.bonus_name,
         amount=rec.amount,
         payout_month=rec.payout_month,

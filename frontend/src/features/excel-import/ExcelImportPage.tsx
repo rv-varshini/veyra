@@ -69,14 +69,23 @@ export const ExcelImportPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <a
+            href={api.getAttendanceTemplateUrl()}
+            download="MillCore_Attendance_Template.xlsx"
+            className="flex items-center gap-2 px-3.5 py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg text-xs font-semibold shadow-xs transition-colors"
+          >
+            <Download className="w-4 h-4 text-blue-600" />
+            <span>Download Attendance Template (Workers & Dates)</span>
+          </a>
+
           <a
             href={api.getExcelTemplateUrl()}
             download="MillCore_Work_Register_Template.xlsx"
             className="flex items-center gap-2 px-3.5 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-lg text-xs font-semibold shadow-xs transition-colors"
           >
             <Download className="w-4 h-4 text-emerald-600" />
-            <span>Download Blank Template</span>
+            <span>Download Work Register Template</span>
           </a>
 
           <a

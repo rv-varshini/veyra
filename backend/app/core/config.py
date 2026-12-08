@@ -1,4 +1,8 @@
 import os
+from pathlib import Path
+
+# Always the same file no matter which folder the server is started from
+_DEFAULT_DB = (Path(__file__).resolve().parents[3] / "hrms.db").as_posix()
 from pydantic_settings import BaseSettings
 
 class Settings(BaseSettings):
@@ -9,7 +13,7 @@ class Settings(BaseSettings):
     ALGORITHM: str = "HS256"
     
     # Database config: default to local SQLite with thread safety, configurable to PostgreSQL
-    DATABASE_URL: str = os.getenv("DATABASE_URL", "sqlite:///./hrms.db")
+    DATABASE_URL: str = os.getenv("DATABASE_URL", f"sqlite:///{_DEFAULT_DB}")
     
     # Mill Operations Defaults (Configurable Shift Standards)
     DEFAULT_REGULAR_SHIFT_HOURS: float = 8.0

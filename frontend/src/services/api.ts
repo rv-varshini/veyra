@@ -2,7 +2,7 @@ import {
   Employee, Department, Designation, Shift, ShiftAssignment,
   WorkSession, DailyWorkSummary, AttendanceRecord,
   LeaveType, LeaveApplication, LoanAdvance, BonusScheme, BonusRecord,
-  PayrollRun, ImportBatch, DashboardStats
+  PayrollRun, ImportBatch, DashboardStats, RosterResponse
 } from '../types';
 
 const BASE_URL = '/api/v1';
@@ -32,11 +32,12 @@ export const api = {
   },
 
   // Employees
-  getEmployees: (search?: string, departmentId?: number, status?: string): Promise<Employee[]> => {
+  getEmployees: (search?: string, departmentId?: number, status?: string, includeInactive?: boolean): Promise<Employee[]> => {
     const params = new URLSearchParams();
     if (search) params.append('search', search);
     if (departmentId) params.append('department_id', departmentId.toString());
     if (status) params.append('status', status);
+    if (includeInactive) params.append('include_inactive', 'true');
     return fetch(`${BASE_URL}/employees?${params.toString()}`).then(r => handleResponse<Employee[]>(r));
   },
 
@@ -64,6 +65,14 @@ export const api = {
     return fetch(`${BASE_URL}/employees/${id}`, { method: 'DELETE' }).then(r => handleResponse<{ message: string }>(r));
   },
 
+  revealAadhaar: (id: number, reason: string): Promise<{ employee_id: number; full_aadhaar: string; revealed_by: string; reason?: string }> => {
+    return fetch(`${BASE_URL}/employees/${id}/reveal-aadhaar`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reason })
+    }).then(r => handleResponse<{ employee_id: number; full_aadhaar: string; revealed_by: string; reason?: string }>(r));
+  },
+
   getDepartments: (): Promise<Department[]> => {
     return fetch(`${BASE_URL}/employees/meta/departments`).then(r => handleResponse<Department[]>(r));
   },
@@ -71,6 +80,49 @@ export const api = {
   getDesignations: (departmentId?: number): Promise<Designation[]> => {
     const params = departmentId ? `?department_id=${departmentId}` : '';
     return fetch(`${BASE_URL}/employees/meta/designations${params}`).then(r => handleResponse<Designation[]>(r));
+  },
+
+  // Department Shift Rates
+  getRates: (departmentId?: number, shiftId?: number, activeOnly: boolean = false): Promise<any[]> => {
+    const params = new URLSearchParams();
+    if (departmentId) params.append('department_id', departmentId.toString());
+    if (shiftId) params.append('shift_id', shiftId.toString());
+    if (activeOnly) params.append('active_only', 'true');
+    return fetch(`${BASE_URL}/rates?${params.toString()}`).then(r => handleResponse<any[]>(r));
+  },
+
+  createRate: (rate: any): Promise<any> => {
+    return fetch(`${BASE_URL}/rates`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(rate),
+    }).then(r => handleResponse<any>(r));
+  },
+
+  updateRate: (id: number, rate: any): Promise<any> => {
+    return fetch(`${BASE_URL}/rates/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(rate),
+    }).then(r => handleResponse<any>(r));
+  },
+
+  deleteRate: (id: number): Promise<{ message: string }> => {
+    return fetch(`${BASE_URL}/rates/${id}`, { method: 'DELETE' }).then(r => handleResponse<{ message: string }>(r));
+  },
+
+  previewRateImpact: (departmentId: number, shiftId: number, effectiveFrom: string): Promise<{ unlocked_records_impacted: number; warning_message: string }> => {
+    return fetch(`${BASE_URL}/rates/impact-preview`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ department_id: departmentId, shift_id: shiftId, effective_from: effectiveFrom }),
+    }).then(r => handleResponse<{ unlocked_records_impacted: number; warning_message: string }>(r));
+  },
+
+  // Roster: one endpoint decides who is on which shift and who is present/absent
+  getRoster: (targetDate: string, shiftCode: string = 'ALL'): Promise<RosterResponse> => {
+    const params = new URLSearchParams({ target_date: targetDate, shift_code: shiftCode });
+    return fetch(`${BASE_URL}/roster?${params.toString()}`).then(r => handleResponse<RosterResponse>(r));
   },
 
   // Shifts
@@ -264,7 +316,23 @@ export const api = {
 
   // Excel Integration
   getExcelTemplateUrl: () => `${BASE_URL}/excel/template/work-register`,
+  getAttendanceTemplateUrl: (startDate?: string, numDays: number = 7) => {
+    const params = new URLSearchParams();
+    if (startDate) params.append('start_date', startDate);
+    params.append('days', numDays.toString());
+    params.append('date_format', 'DD/MM/YY');
+    return `${BASE_URL}/hours-sheet/template?${params.toString()}`;
+  },
   getWorkRegisterExportUrl: (dateStr?: string) => `${BASE_URL}/excel/export/work-register${dateStr ? `?target_date=${dateStr}` : ''}`,
+
+  autoRegisterMissingWorkers: async (workers: any[], defaultWage: number = 750): Promise<any> => {
+    const res = await fetch(`${BASE_URL}/hours-sheet/auto-register-missing`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ workers, default_wage: defaultWage }),
+    });
+    return handleResponse<any>(res);
+  },
 
   uploadExcelFile: async (file: File): Promise<ImportBatch> => {
     const formData = new FormData();

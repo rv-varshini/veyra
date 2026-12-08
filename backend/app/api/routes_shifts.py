@@ -6,6 +6,7 @@ from backend.app.core.database import get_db
 from backend.app.models.entities import Shift, ShiftAssignment, Employee, AuditLog
 from backend.app.schemas.schemas import ShiftOut, ShiftCreate
 from backend.app.services.calculation_engine import WorkingHoursCalculationEngine
+from backend.app.api.routes_roster import sync_shift_assignment
 
 router = APIRouter(prefix="/shifts", tags=["Shifts"])
 
@@ -88,16 +89,15 @@ def assign_shift(
     if not shift:
         raise HTTPException(status_code=404, detail="Shift not found")
 
-    assignment = ShiftAssignment(
-        employee_id=employee_id,
-        shift_id=shift_id,
-        start_date=start_date,
-        end_date=end_date
-    )
-    db.add(assignment)
-    # Also update default shift on employee
+    sync_shift_assignment(db, employee_id, shift_id, effective=start_date, end_date=end_date, backdate_first=False)
+    # Employees page reads shift_id first, so both columns must change together
+    emp.shift_id = shift_id
     emp.default_shift_id = shift_id
     db.commit()
-    db.refresh(assignment)
-    return {"message": "Shift successfully assigned", "assignment_id": assignment.id}
+    assignment = (
+        db.query(ShiftAssignment)
+        .filter(ShiftAssignment.employee_id == employee_id, ShiftAssignment.start_date == start_date)
+        .order_by(ShiftAssignment.id.desc()).first()
+    )
+    return {"message": "Shift successfully assigned", "assignment_id": assignment.id if assignment else None}
 

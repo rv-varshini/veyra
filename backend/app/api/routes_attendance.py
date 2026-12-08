@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from backend.app.core.database import get_db
-from backend.app.models.entities import AttendanceRecord, Employee, AuditLog
+from backend.app.models.entities import AttendanceRecord, Employee, AuditLog, Shift
 from backend.app.schemas.schemas import AttendanceRecordOut, AttendanceRecordCreate
 from backend.app.api.deps import get_current_user
 

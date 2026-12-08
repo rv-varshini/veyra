@@ -8,6 +8,7 @@ from backend.app.core.database import get_db
 from backend.app.models.entities import ImportBatch, ImportRow, AuditLog
 from backend.app.schemas.schemas import ImportBatchOut, ImportPreviewRow
 from backend.app.services.excel_service import ExcelService
+from backend.app.services.hours_sheet_service import generate_attendance_template
 from backend.app.api.deps import get_current_user
 
 router = APIRouter(prefix="/excel", tags=["Excel Integration"])
@@ -19,6 +20,23 @@ def download_template():
         buf,
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers={"Content-Disposition": "attachment; filename=MillCore_Work_Register_Template.xlsx"}
+    )
+
+@router.get("/template/attendance")
+def download_attendance_template_excel(
+    start_date: Optional[str] = Query(None),
+    days: int = Query(7, ge=1, le=31),
+    db: Session = Depends(get_db)
+):
+    """
+    Downloads an Excel attendance template pre-filled with active workers' ID and Name,
+    and date column headers (e.g. 22/10/26, 23/10/26...).
+    """
+    buf = generate_attendance_template(db, start_date_str=start_date, num_days=days)
+    return StreamingResponse(
+        buf,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": "attachment; filename=MillCore_Attendance_Template.xlsx"}
     )
 
 @router.post("/upload", response_model=ImportBatchOut)

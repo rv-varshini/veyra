@@ -73,9 +73,9 @@ def seed_database(db: Session):
 
     # 4. Shifts (Spinning Mill 2-Shift System: Morning 8am-8pm, Night 8pm-8am, + 24-Hour Option)
     shifts = [
-        Shift(name="Morning Shift (08:00 - 20:00)", shift_code="M", start_time="08:00", end_time="20:00", duration_hours=12.0, is_overnight=False, color_code="#3B82F6"),
-        Shift(name="Night Shift (20:00 - 08:00)", shift_code="N", start_time="20:00", end_time="08:00", duration_hours=12.0, is_overnight=True, color_code="#8B5CF6"),
-        Shift(name="24-Hour Continuous Shift", shift_code="24H", start_time="08:00", end_time="08:00", duration_hours=24.0, is_overnight=True, color_code="#10B981"),
+        Shift(name="Morning", shift_code="M", start_time="08:00", end_time="20:00", duration_hours=12.0, is_overnight=False, color_code="#3B82F6"),
+        Shift(name="Night", shift_code="N", start_time="20:00", end_time="08:00", duration_hours=12.0, is_overnight=True, color_code="#8B5CF6"),
+        Shift(name="24-Hour", shift_code="24H", start_time="08:00", end_time="08:00", duration_hours=24.0, is_overnight=True, color_code="#10B981"),
         # Compatibility / Legacy shifts
         Shift(name="A Shift (Legacy Morning)", shift_code="A", start_time="08:00", end_time="20:00", duration_hours=12.0, is_overnight=False, color_code="#94A3B8", is_active=False),
         Shift(name="B Shift (Legacy Evening)", shift_code="B", start_time="14:00", end_time="22:00", duration_hours=8.0, is_overnight=False, color_code="#94A3B8", is_active=False),

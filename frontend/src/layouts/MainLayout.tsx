@@ -15,6 +15,7 @@ const titleMap: Record<string, { title: string; subtitle: string }> = {
   '/bonus': { title: 'Bonus & Incentives', subtitle: 'Manage monthly attendance incentives, festival bonuses, and production allowances' },
   '/advances': { title: 'Loans & Advances', subtitle: 'Track advance disbursements, repayment schedules, and payroll deductions' },
   '/excel': { title: 'Excel Import / Export Hub', subtitle: 'Stage Excel/CSV files, map columns, preview validation errors, and commit to live registers' },
+  '/hours-sheet': { title: 'Hours to Salary Sheet', subtitle: 'Upload daily hours per worker and download days worked, overtime and salary' },
   '/reports': { title: 'Workforce & Operations Reports', subtitle: 'Generate audit-ready reports, export registers to Excel, and print official PDF summaries' },
   '/settings': { title: 'System Configuration & Audit Logs', subtitle: 'Configure mill operational policies, grace periods, OT rules, and inspect audit trails' },
 };

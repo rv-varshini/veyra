@@ -6,16 +6,15 @@ import {
   Clock,
   CalendarCheck,
   Layers,
-  CalendarOff,
-  Hourglass,
   CreditCard,
   Award,
   Wallet,
-  FileSpreadsheet,
   BarChart3,
   Settings,
-  Flame
+  Flame,
+  LogOut
 } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 
 interface SidebarProps {
   isOpen?: boolean;
@@ -25,19 +24,18 @@ const navItems = [
   { name: 'Dashboard', path: '/', icon: LayoutDashboard },
   { name: 'Employees', path: '/employees', icon: Users },
   { name: 'Daily Work Register', path: '/work-register', icon: Clock, badge: 'Core' },
-  { name: 'Attendance', path: '/attendance', icon: CalendarCheck },
-  { name: 'Shift Management', path: '/shifts', icon: Layers, badge: '2-Shift' },
-  { name: 'Leave & Absence', path: '/leave', icon: CalendarOff, badge: 'LWP' },
-  { name: 'Overtime', path: '/overtime', icon: Hourglass },
+  { name: 'Attendance & Excel Hub', path: '/attendance', icon: CalendarCheck, badge: 'Unified' },
+  { name: 'Shifts, Leave & OT', path: '/shifts', icon: Layers, badge: 'Operations' },
   { name: 'Payroll Engine', path: '/payroll', icon: CreditCard },
   { name: 'Bonus & Incentives', path: '/bonus', icon: Award },
   { name: 'Loans & Advances', path: '/advances', icon: Wallet },
-  { name: 'Excel Import / Export', path: '/excel', icon: FileSpreadsheet, badge: 'XLSX' },
   { name: 'Reports & Analytics', path: '/reports', icon: BarChart3 },
   { name: 'Settings & Audit', path: '/settings', icon: Settings },
 ];
 
 export const Sidebar: React.FC<SidebarProps> = () => {
+  const { user, logout } = useAuth();
+
   return (
     <aside className="w-64 bg-slate-900 border-r border-slate-800 text-slate-300 flex flex-col flex-shrink-0 h-screen sticky top-0 select-none">
       {/* Brand Header */}
@@ -85,22 +83,26 @@ export const Sidebar: React.FC<SidebarProps> = () => {
         })}
       </nav>
 
-      {/* Footer Info */}
-      <div className="p-4 border-t border-slate-800 bg-slate-950/40">
-        <div className="flex items-center justify-between text-xs text-slate-400 mb-1">
-          <span>Active Shift:</span>
-          <span className="font-semibold text-emerald-400 flex items-center gap-1.5">
+      {/* Footer Info - Clean Enterprise Status (Active Shift and Mill Policy Removed) */}
+      <div className="p-4 border-t border-slate-800 bg-slate-950/60 flex items-center justify-between">
+        <div className="text-xs">
+          <div className="font-semibold text-slate-300 flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-            {new Date().getHours() >= 8 && new Date().getHours() < 20
-              ? 'Morning (08:00 - 20:00)'
-              : 'Night (20:00 - 08:00)'}
-          </span>
+            <span>MillCore System v2.4</span>
+          </div>
+          <div className="text-[10px] text-slate-500 font-mono mt-0.5">Unit 1 &bull; 28,800 Spindles</div>
         </div>
-        <div className="text-[11px] text-slate-400">
-          Mill Policy: <span className="text-amber-400 font-medium">12h Shifts &bull; Zero Paid Leave</span>
-        </div>
+
+        <button
+          onClick={() => {
+            if (confirm('Log out from MillCore?')) logout();
+          }}
+          title="Log Out Session"
+          className="p-1.5 text-slate-400 hover:text-rose-400 hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
+        >
+          <LogOut className="w-4 h-4" />
+        </button>
       </div>
     </aside>
   );
 };
-

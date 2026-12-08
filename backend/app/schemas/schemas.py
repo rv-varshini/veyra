@@ -67,56 +67,143 @@ class ShiftOut(ShiftBase):
 # Employee Schemas
 class EmployeeBase(BaseModel):
     employee_id: str
-    first_name: str
-    last_name: str
+    name: Optional[str] = None
+    first_name: Optional[str] = None
+    last_name: Optional[str] = None
     gender: str = "MALE"
     date_of_birth: Optional[date] = None
     mobile_number: Optional[str] = None
+    mobile: Optional[str] = None
     email: Optional[str] = None
     address: Optional[str] = None
     emergency_contact: Optional[str] = None
     nominee_name: Optional[str] = None
     nominee_relation: Optional[str] = None
-    department_id: int
-    designation_id: int
-    default_shift_id: Optional[int] = None
-    employment_type: str = "PERMANENT"
-    employment_status: str = "ACTIVE"
-    date_of_joining: date = Field(default_factory=date.today)
-    basic_salary_or_daily_wage: float = 650.0
-    wage_type: str = "DAILY"
-    hra_allowance: float = 100.0
-    conveyance_allowance: float = 50.0
-    special_allowance: float = 50.0
-    bank_account_number: Optional[str] = None
-    bank_ifsc: Optional[str] = None
-    payment_method: str = "BANK_TRANSFER"
-
-class EmployeeCreate(EmployeeBase):
-    pass
-
-class EmployeeUpdate(BaseModel):
-    first_name: Optional[str] = None
-    last_name: Optional[str] = None
-    mobile_number: Optional[str] = None
-    email: Optional[str] = None
     department_id: Optional[int] = None
     designation_id: Optional[int] = None
+    designation: Optional[str] = None
     default_shift_id: Optional[int] = None
+    shift_id: Optional[int] = None
+    employment_type: str = "PERMANENT"
+    employment_status: str = "ACTIVE"
+    status: str = "ACTIVE"
+    date_of_joining: Optional[date] = Field(default_factory=date.today)
+    joining_date: Optional[date] = None
+    date_of_exit: Optional[date] = None
+    exit_date: Optional[date] = None
+    exit_reason: Optional[str] = None
+    basic_salary_or_daily_wage: Optional[float] = 650.0
+    wage_type: str = "DAILY"
+    hra_allowance: Optional[float] = 0.0
+    conveyance_allowance: Optional[float] = 0.0
+    special_allowance: Optional[float] = 0.0
+    bank_account_number: Optional[str] = None
+    bank_ifsc: Optional[str] = None
+    bank_details: Optional[str] = None
+    payment_method: str = "BANK_TRANSFER"
+    aadhaar: Optional[str] = None
+
+class EmployeeCreate(BaseModel):
+    employee_id: str
+    name: str
+    first_name: Optional[str] = None
+    last_name: Optional[str] = None
+    gender: Optional[str] = "MALE"
+    date_of_birth: Optional[date] = None
+    mobile_number: Optional[str] = None
+    mobile: Optional[str] = None
+    email: Optional[str] = None
+    address: Optional[str] = None
+    department_id: Optional[int] = None
+    designation_id: Optional[int] = None
+    designation: Optional[str] = None
+    default_shift_id: Optional[int] = None
+    shift_id: Optional[int] = None
+    employment_type: Optional[str] = "PERMANENT"
+    employment_status: Optional[str] = "ACTIVE"
+    status: Optional[str] = "ACTIVE"
+    date_of_joining: Optional[date] = Field(default_factory=date.today)
+    joining_date: Optional[date] = None
+    bank_account_number: Optional[str] = None
+    bank_ifsc: Optional[str] = None
+    bank_details: Optional[str] = None
+    payment_method: Optional[str] = "BANK_TRANSFER"
+    aadhaar: Optional[str] = None
+
+class EmployeeUpdate(BaseModel):
+    name: Optional[str] = None
+    first_name: Optional[str] = None
+    last_name: Optional[str] = None
+    gender: Optional[str] = None
+    mobile_number: Optional[str] = None
+    mobile: Optional[str] = None
+    email: Optional[str] = None
+    address: Optional[str] = None
+    department_id: Optional[int] = None
+    designation_id: Optional[int] = None
+    designation: Optional[str] = None
+    default_shift_id: Optional[int] = None
+    shift_id: Optional[int] = None
+    employment_type: Optional[str] = None
     employment_status: Optional[str] = None
-    basic_salary_or_daily_wage: Optional[float] = None
-    wage_type: Optional[str] = None
+    status: Optional[str] = None
+    joining_date: Optional[date] = None
+    date_of_joining: Optional[date] = None
+    exit_date: Optional[date] = None
     date_of_exit: Optional[date] = None
     exit_reason: Optional[str] = None
+    bank_account_number: Optional[str] = None
+    bank_ifsc: Optional[str] = None
+    bank_details: Optional[str] = None
+    payment_method: Optional[str] = None
+    aadhaar: Optional[str] = None
 
-class EmployeeOut(EmployeeBase):
+class EmployeeOut(BaseModel):
     id: int
+    employee_id: str
+    employee_code: Optional[str] = None
+    name: Optional[str] = None
+    first_name: Optional[str] = None
+    last_name: Optional[str] = None
+    gender: Optional[str] = "MALE"
+    date_of_birth: Optional[date] = None
+    mobile_number: Optional[str] = None
+    mobile: Optional[str] = None
+    email: Optional[str] = None
+    address: Optional[str] = None
+    department_id: Optional[int] = None
     department_name: Optional[str] = None
+    designation_id: Optional[int] = None
     designation_title: Optional[str] = None
+    default_shift_id: Optional[int] = None
+    shift_id: Optional[int] = None
     shift_name: Optional[str] = None
-    created_at: datetime
+    employment_type: Optional[str] = "PERMANENT"
+    employment_status: Optional[str] = "ACTIVE"
+    status: Optional[str] = "ACTIVE"
+    joining_date: Optional[date] = None
+    date_of_joining: Optional[date] = None
+    exit_date: Optional[date] = None
+    date_of_exit: Optional[date] = None
+    bank_account_number: Optional[str] = None
+    bank_ifsc: Optional[str] = None
+    payment_method: Optional[str] = "BANK_TRANSFER"
+    aadhaar_last4: Optional[str] = None
+    is_assigned: bool = True
+    missing_assignment_warning: Optional[str] = None
+    created_at: Optional[datetime] = None
+
     class Config:
         from_attributes = True
+
+class AadhaarRevealResponse(BaseModel):
+    employee_id: int
+    employee_code: str
+    name: str
+    full_aadhaar: str
+    revealed_by: str
+    revealed_at: datetime
+    reason: Optional[str] = None
 
 # Work Session Schemas
 class WorkSessionBase(BaseModel):

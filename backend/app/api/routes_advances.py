@@ -28,8 +28,8 @@ def list_advances(
         results.append(LoanAdvanceOut(
             id=a.id,
             employee_id=a.employee_id,
-            employee_code=emp.employee_id if emp else None,
-            employee_name=f"{emp.first_name} {emp.last_name}" if emp else None,
+            employee_code=emp.display_code if emp else None,
+            employee_name=emp.display_name if emp else None,
             amount_issued=a.amount_issued,
             issued_date=a.issued_date,
             monthly_deduction=a.monthly_deduction,
@@ -76,8 +76,8 @@ def issue_advance(
     return LoanAdvanceOut(
         id=advance.id,
         employee_id=advance.employee_id,
-        employee_code=emp.employee_id,
-        employee_name=f"{emp.first_name} {emp.last_name}",
+        employee_code=emp.display_code,
+        employee_name=emp.display_name,
         amount_issued=advance.amount_issued,
         issued_date=advance.issued_date,
         monthly_deduction=advance.monthly_deduction,

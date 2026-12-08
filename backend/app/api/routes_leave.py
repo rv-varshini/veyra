@@ -32,8 +32,8 @@ def list_leave_applications(
         results.append(LeaveApplicationOut(
             id=a.id,
             employee_id=a.employee_id,
-            employee_code=emp.employee_id if emp else None,
-            employee_name=f"{emp.first_name} {emp.last_name}" if emp else None,
+            employee_code=emp.display_code if emp else None,
+            employee_name=emp.display_name if emp else None,
             leave_type_name=a.leave_type.name if a.leave_type else None,
             start_date=a.start_date,
             end_date=a.end_date,
@@ -70,8 +70,8 @@ def apply_leave(
     return LeaveApplicationOut(
         id=leave_app.id,
         employee_id=leave_app.employee_id,
-        employee_code=emp.employee_id,
-        employee_name=f"{emp.first_name} {emp.last_name}",
+        employee_code=emp.display_code,
+        employee_name=emp.display_name,
         leave_type_name=leave_app.leave_type.name if leave_app.leave_type else None,
         start_date=leave_app.start_date,
         end_date=leave_app.end_date,

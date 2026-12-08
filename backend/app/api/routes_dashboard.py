@@ -87,8 +87,8 @@ def get_dashboard_stats(
         emp = ws.employee
         recent_sessions.append({
             "id": ws.id,
-            "employee_id": emp.employee_id if emp else "SPN",
-            "employee_name": f"{emp.first_name} {emp.last_name}" if emp else "Worker",
+            "employee_id": emp.display_code if emp else "SPN",
+            "employee_name": emp.display_name if emp else "Worker",
             "department": emp.department.name if emp and emp.department else "Spinning",
             "work_date": str(ws.work_date),
             "session_type": ws.session_type,

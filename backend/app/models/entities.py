@@ -141,6 +141,19 @@ class Employee(Base):
     aadhaar_hash = Column(String(128), index=True, nullable=True)
     aadhaar_last4 = Column(String(20), nullable=True)
 
+    @property
+    def display_name(self) -> str:
+        if self.name and self.name.strip():
+            return self.name.strip()
+        fn = (self.first_name or "").strip()
+        ln = (self.last_name or "").strip()
+        combined = f"{fn} {ln}".strip()
+        return combined or self.employee_code or self.employee_id or "Worker"
+
+    @property
+    def display_code(self) -> str:
+        return self.employee_code or self.employee_id or str(self.id)
+
     # Legacy Financial / Wage Settings (Retained read-only for history, not used in new calculations)
     basic_salary_or_daily_wage = Column(Float, nullable=True, default=650.0)
     wage_type = Column(String(30), default="DAILY") # DAILY, MONTHLY

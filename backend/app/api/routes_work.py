@@ -136,8 +136,8 @@ def list_daily_work_summaries(
     for s in summaries:
         emp = s.employee
         dept_name = emp.department.name if emp and emp.department else "Spinning"
-        emp_code = emp.employee_id if emp else f"ID-{s.employee_id}"
-        emp_name = f"{emp.first_name} {emp.last_name}" if emp else "Unknown"
+        emp_code = emp.display_code if emp else f"ID-{s.employee_id}"
+        emp_name = emp.display_name if emp else "Unknown"
 
         # Fetch child sessions
         sessions = db.query(WorkSession).filter(
@@ -214,8 +214,8 @@ def list_work_sessions(
         results.append(WorkSessionOut(
             id=s.id,
             employee_id=s.employee_id,
-            employee_code=emp.employee_id if emp else None,
-            employee_name=f"{emp.first_name} {emp.last_name}" if emp else None,
+            employee_code=emp.display_code if emp else None,
+            employee_name=emp.display_name if emp else None,
             department_name=emp.department.name if emp and emp.department else None,
             work_date=s.work_date,
             session_type=s.session_type,

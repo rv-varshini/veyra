@@ -4,10 +4,48 @@ from decimal import Decimal, ROUND_HALF_UP
 from typing import List, Dict, Any, Optional, Tuple, Union
 from sqlalchemy.orm import Session
 from sqlalchemy import and_, or_
+from pydantic import BaseModel
 from backend.app.models.entities import DepartmentShiftRate, AttendanceDay, CompanySettings
 
 ZERO_2DP = Decimal("0.00")
 ZERO_4DP = Decimal("0.0000")
+
+# Backward-compatibility schemas for legacy callers
+class SessionCalculationInput(BaseModel):
+    session_id: Optional[int] = None
+    session_type: str = "REGULAR_SHIFT"
+    start_time: str
+    end_time: str
+    break_duration_minutes: int = 0
+    assigned_shift_start: Optional[str] = "08:00"
+    assigned_shift_end: Optional[str] = "16:00"
+    is_overnight: Optional[bool] = None
+    is_24_hour: Optional[bool] = None
+
+class SessionCalculationResult(BaseModel):
+    session_id: Optional[int] = None
+    session_type: str
+    duration_hours: float
+    break_hours: float
+    net_hours: float
+    is_overnight: bool
+    is_24_hour: bool = False
+    is_valid: bool = True
+    error_message: Optional[str] = None
+
+class DailySummaryCalculationResult(BaseModel):
+    scheduled_hours: float = 8.0
+    regular_hours: float = 0.0
+    extra_shift_hours: float = 0.0
+    eligible_ot_hours: float = 0.0
+    total_recorded_hours: float = 0.0
+    total_break_hours: float = 0.0
+    net_payable_hours: float = 0.0
+    late_minutes: int = 0
+    early_exit_minutes: int = 0
+    attendance_status: str = "PRESENT"
+    has_overlapping_sessions: bool = False
+    validation_errors: List[str] = []
 
 def round_half_up(value: Union[Decimal, float, int], places: int = 2) -> Decimal:
     """Exact financial rounding using ROUND_HALF_UP."""
@@ -58,6 +96,11 @@ class CalculationEngine:
     - Wage register / Payroll periods
     - Excel and PDF exports
     """
+
+    @classmethod
+    def parse_time(cls, time_str: str) -> time:
+        h, m = cls.parse_flexible_time(time_str)
+        return time(h % 24, m)
 
     @classmethod
     def parse_flexible_time(cls, time_str: str) -> Tuple[int, int]:
@@ -395,3 +438,85 @@ class CalculationEngine:
             AttendanceDay.approval_status != "LOCKED"
         ).count()
         return count
+
+    @classmethod
+    def calculate_single_session_duration(
+        cls,
+        start_time_str: str,
+        end_time_str: str,
+        break_minutes: int = 0,
+        is_overnight: Optional[bool] = None,
+        is_24_hour: Optional[bool] = None
+    ) -> Tuple[float, float, float, bool]:
+        allows = (is_overnight is True) or (is_24_hour is True)
+        if (is_24_hour or is_overnight) and start_time_str.strip() == end_time_str.strip():
+            raw_h = 24.0
+            brk_h = round(break_minutes / 60.0, 2)
+            net_h = max(0.0, raw_h - brk_h)
+            return raw_h, brk_h, net_h, True
+        res = cls.calculate_session_duration(
+            start_time_str, end_time_str, break_minutes=break_minutes,
+            allows_midnight_crossing=allows
+        )
+        raw_h = round(res["raw_duration_minutes"] / 60.0, 2)
+        brk_h = round(res["break_minutes"] / 60.0, 2)
+        net_h = round(res["net_duration_minutes"] / 60.0, 2)
+        return raw_h, brk_h, net_h, res["is_overnight"]
+
+    @classmethod
+    def calculate_daily_work(
+        cls,
+        sessions: List[SessionCalculationInput],
+        assigned_shift_code: str = "A",
+        scheduled_hours: float = 8.0,
+        shift_start: str = "08:00",
+        shift_end: str = "16:00",
+        ot_threshold_hours: float = 8.0,
+        grace_period_minutes: int = 15
+    ) -> DailySummaryCalculationResult:
+        result = DailySummaryCalculationResult(scheduled_hours=scheduled_hours)
+        total_raw = 0.0
+        total_break = 0.0
+        total_reg = 0.0
+        total_extra = 0.0
+
+        raw_sessions = []
+        for s in sessions:
+            try:
+                raw, brk, net, ovn = cls.calculate_single_session_duration(
+                    s.start_time, s.end_time, s.break_duration_minutes,
+                    is_overnight=s.is_overnight, is_24_hour=s.is_24_hour
+                )
+                raw_sessions.append({"in_at": s.start_time, "out_at": s.end_time})
+                total_raw += raw
+                total_break += brk
+                if s.session_type == "EXTRA_SHIFT":
+                    total_extra += net
+                else:
+                    total_reg += net
+            except Exception as e:
+                result.validation_errors.append(str(e))
+
+        if len(raw_sessions) > 1:
+            try:
+                has_overlap = cls.detect_session_overlaps(raw_sessions)
+                if has_overlap:
+                    result.has_overlapping_sessions = True
+                    result.validation_errors.append("Work sessions overlap in time.")
+            except Exception:
+                pass
+
+        total_net = total_reg + total_extra
+        reg_capped = min(total_net, scheduled_hours)
+        ot_calc = max(0.0, total_net - scheduled_hours)
+
+        result.total_recorded_hours = round(total_raw, 2)
+        result.total_break_hours = round(total_break, 2)
+        result.regular_hours = round(reg_capped, 2)
+        result.extra_shift_hours = round(total_extra, 2)
+        result.eligible_ot_hours = round(ot_calc, 2)
+        result.net_payable_hours = round(total_net, 2)
+        result.attendance_status = "PRESENT" if total_net > 0 else "ABSENT"
+        return result
+
+WorkingHoursCalculationEngine = CalculationEngine
